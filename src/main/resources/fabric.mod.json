@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "zanpros_pack_defaults",
+  "version": "${version}",
+  "name": "ZanPro's Pack Defaults",
+  "description": "Client-side defaults for ZanPro's modpack: XPlus Autofish's 'Open GUI' key defaults to ` (grave) instead of V, and Health Bars' GUI rendering starts turned off. Each change is applied once, so players can still change it afterwards.",
+  "authors": [
+    "ZanPro"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": [
+      "com.zanpro.packdefaults.PackDefaultsPreLaunch"
+    ]
+  },
+  "mixins": [
+    "zanpros_pack_defaults.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  },
+  "suggests": {
+    "autofish": "*",
+    "healthbars": "*"
+  }
+}

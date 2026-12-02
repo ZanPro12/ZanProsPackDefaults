@@ -1,0 +1,21 @@
+# Gradle / build output
+build/
+.gradle/
+out/
+bin/
+run/
+*.zanpro-tmp
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
