@@ -41,12 +41,12 @@ public class PackDefaultsPreLaunch implements PreLaunchEntrypoint {
                 Path tomlFile = configDir.resolve(tomlDefault.fileName());
 
                 try {
-                    TextFileEdits.Result result = TextFileEdits.setTopLevelBoolean(tomlFile, tomlDefault.key(), tomlDefault.from(), tomlDefault.to());
+                    TextFileEdits.Result result = TextFileEdits.setBoolean(tomlFile, tomlDefault.section(), tomlDefault.key(), tomlDefault.from(), tomlDefault.to());
                     PackDefaults.LOGGER
                         .info(
                             "{} in {}: {}",
                             new Object[]{
-                                tomlDefault.key(),
+                                tomlDefault.describeKey(),
                                 tomlDefault.fileName(),
                                 result != TextFileEdits.Result.LEFT_ALONE
                                         && result != TextFileEdits.Result.NO_FILE
@@ -58,7 +58,7 @@ public class PackDefaultsPreLaunch implements PreLaunchEntrypoint {
                     applied.markApplied(tomlDefault.id());
                     changed = true;
                 } catch (IOException e) {
-                    PackDefaults.LOGGER.warn("Could not update {} in {}", new Object[]{tomlDefault.key(), tomlFile, e});
+                    PackDefaults.LOGGER.warn("Could not update {} in {}", new Object[]{tomlDefault.describeKey(), tomlFile, e});
                 }
             }
         }

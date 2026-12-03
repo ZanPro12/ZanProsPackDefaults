@@ -1,11 +1,19 @@
 # ZanPro's Pack Defaults
 
-Client-only Fabric mod for ZanPro's modpack, **Minecraft Java 26.3**. Version **1.0.0**. Does not need Fabric API.
+Client-only Fabric mod for ZanPro's modpack, **Minecraft Java 26.4** (this branch is built against **26.4-pre-3**). Version **1.2.0+26.4-pre3**. Does not need Fabric API.
+
+The `main` branch has the 26.3 source recovered from the 1.0.0 jar.
 
 - XPlus Autofish's "Open GUI" key (`key.autofish.open_gui`) defaults to `` ` `` (grave accent) instead of V.
-- Health Bars' GUI rendering (`gui_rendering` in `config/healthbars-client.toml`) starts turned off.
+- Health Bars' GUI rendering (top-level `gui_rendering` in `config/healthbars-client.toml`) starts turned off.
+- Health Bars' Behind Walls (`behind_walls` in the `[level]` table of the same file) starts turned off. Settings with the same name in other tables, such as `[gui]` or `[level.bar_colors]`, are never touched.
 
 Each change is made once and recorded in `config/zanpros_pack_defaults.properties`, so players can change the settings back and they stay changed. Delete a line from that file to apply that change again on the next launch.
+
+## Changes
+
+- **1.2.0+26.4-pre3**: port to Minecraft 26.4. Re-adds the Behind Walls change from 1.1.0 (whose source was lost), with [scenario tests](test/README.md). Players upgrading from 1.0.0 get only the Behind Walls change; GUI rendering isn't changed again.
+- **1.0.0**: autofish key and GUI rendering.
 
 ## About this source
 

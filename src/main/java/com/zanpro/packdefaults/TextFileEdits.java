@@ -45,21 +45,51 @@ public final class TextFileEdits {
     }
 
     public static TextFileEdits.Result setTopLevelBoolean(Path tomlFile, String key, boolean from, boolean to) throws IOException {
+        return setBoolean(tomlFile, null, key, from, to);
+    }
+
+    /**
+     * Changes {@code key = from} to {@code key = to} once, either among the top-level keys
+     * ({@code section} null) or inside one TOML table such as {@code [level]}.
+     * Keys with the same name in any other table, including sub-tables like {@code [level.bar_colors]},
+     * are never touched. A value that isn't {@code from} is left alone. A missing key is added to its
+     * table, a missing table is appended to the file, and a missing file is created.
+     */
+    public static TextFileEdits.Result setBoolean(Path tomlFile, String section, String key, boolean from, boolean to) throws IOException {
         String newLine = key + " = " + to;
         if (!Files.exists(tomlFile)) {
             Files.createDirectories(tomlFile.toAbsolutePath().getParent());
-            TextFileEdits.FileText.create(newLine).write(tomlFile);
-            return TextFileEdits.Result.CREATED;
-        } else {
-            TextFileEdits.FileText text = TextFileEdits.FileText.read(tomlFile);
-            Pattern pattern = booleanLine(key);
+            TextFileEdits.FileText created = TextFileEdits.FileText.create(section == null ? newLine : "[" + section + "]");
+            if (section != null) {
+                created.lines.add(newLine);
+            }
 
-            for (int i = 0; i < text.lines.size(); i++) {
-                String line = text.lines.get(i);
-                if (line.trim().startsWith("[")) {
+            created.write(tomlFile);
+            return TextFileEdits.Result.CREATED;
+        }
+
+        TextFileEdits.FileText text = TextFileEdits.FileText.read(tomlFile);
+        Pattern pattern = booleanLine(key);
+        boolean inTable = section == null;
+        // Where a missing key gets inserted: the first line of our table (0 = top of file), or -1 if the table is missing.
+        int insertAt = section == null ? 0 : -1;
+
+        for (int i = 0; i < text.lines.size(); i++) {
+            String line = text.lines.get(i);
+            if (line.trim().startsWith("[")) {
+                if (inTable) {
                     break;
                 }
 
+                if (section.equals(tableName(line))) {
+                    inTable = true;
+                    insertAt = i + 1;
+                }
+
+                continue;
+            }
+
+            if (inTable) {
                 Matcher matcher = pattern.matcher(line);
                 if (matcher.matches()) {
                     boolean current = Boolean.parseBoolean(matcher.group(2));
@@ -72,17 +102,43 @@ public final class TextFileEdits {
                     return TextFileEdits.Result.CHANGED;
                 }
             }
-
-            text.lines.add(0, newLine);
-            text.write(tomlFile);
-            return TextFileEdits.Result.ADDED;
         }
+
+        if (insertAt >= 0) {
+            text.lines.add(insertAt, newLine);
+        } else {
+            if (!text.lines.isEmpty() && !text.lines.get(text.lines.size() - 1).isBlank()) {
+                text.lines.add("");
+            }
+
+            text.lines.add("[" + section + "]");
+            text.lines.add(newLine);
+            text.endsWithNewline = true;
+        }
+
+        text.write(tomlFile);
+        return TextFileEdits.Result.ADDED;
+    }
+
+    /** "level" for a header line like "[level]" or "  [ level ]  # comment"; null if the line is not a single-bracket table header. */
+    private static String tableName(String line) {
+        String trimmed = line.trim();
+        int comment = trimmed.indexOf('#');
+        if (comment >= 0) {
+            trimmed = trimmed.substring(0, comment).trim();
+        }
+
+        if (trimmed.startsWith("[[") || !trimmed.startsWith("[") || !trimmed.endsWith("]")) {
+            return null;
+        }
+
+        return trimmed.substring(1, trimmed.length() - 1).trim();
     }
 
     private static final class FileText {
         final List<String> lines;
         final String lineEnding;
-        final boolean endsWithNewline;
+        boolean endsWithNewline;
 
         private FileText(List<String> lines, String lineEnding, boolean endsWithNewline) {
             this.lines = lines;

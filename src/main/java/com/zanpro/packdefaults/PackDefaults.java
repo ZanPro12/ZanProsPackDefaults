@@ -11,7 +11,8 @@ public final class PackDefaults {
         new PackDefaults.KeyDefault("autofish_open_gui_key", "autofish", "key.autofish.open_gui", "key.keyboard.v", "key.keyboard.grave.accent")
     );
     public static final List<PackDefaults.TomlBooleanDefault> TOML_DEFAULTS = List.of(
-        new PackDefaults.TomlBooleanDefault("healthbars_gui_rendering_off", "healthbars", "healthbars-client.toml", "gui_rendering", true, false)
+        new PackDefaults.TomlBooleanDefault("healthbars_gui_rendering_off", "healthbars", "healthbars-client.toml", null, "gui_rendering", true, false),
+        new PackDefaults.TomlBooleanDefault("healthbars_behind_walls_off", "healthbars", "healthbars-client.toml", "level", "behind_walls", true, false)
     );
 
     private PackDefaults() {
@@ -30,6 +31,10 @@ public final class PackDefaults {
     public record KeyDefault(String id, String modId, String keyMapping, String oldDefault, String newDefault) {
     }
 
-    public record TomlBooleanDefault(String id, String modId, String fileName, String key, boolean from, boolean to) {
+    /** A one-time boolean change in a TOML config file. {@code section} is the table name, or null for top-level keys. */
+    public record TomlBooleanDefault(String id, String modId, String fileName, String section, String key, boolean from, boolean to) {
+        public String describeKey() {
+            return this.section == null ? this.key : "[" + this.section + "] " + this.key;
+        }
     }
 }

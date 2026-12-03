@@ -25,6 +25,11 @@ jobs:
           chmod +x gradlew
           ./gradlew clean build --no-daemon
 
+      - name: Scenario tests
+        run: |
+          javac -d build/scenario-test $(find test/stubs -name '*.java') src/main/java/com/zanpro/packdefaults/{AppliedDefaults,PackDefaults,PackDefaultsPreLaunch,TextFileEdits}.java test/ScenarioTest.java
+          java -cp build/scenario-test ScenarioTest
+
       - name: Upload jars
         uses: actions/upload-artifact@v4
         with:
