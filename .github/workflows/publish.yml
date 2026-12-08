@@ -22,7 +22,7 @@ on:
 
 env:
   # Numeric Project ID from this mod's CurseForge page (right sidebar, "About Project").
-  CURSEFORGE_PROJECT_ID: "__PROJECT_ID__"
+  CURSEFORGE_PROJECT_ID: "1721717"
   # The project's address: https://www.curseforge.com/minecraft/mc-mods/<slug>
   CURSEFORGE_SLUG: "zanpros-pack-defaults"
 
