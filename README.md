@@ -1,6 +1,6 @@
 # ZanPro's Pack Defaults
 
-Client-only Fabric mod for ZanPro's modpack, **Minecraft Java 26.4** (this branch is built against **26.4-pre-3**). Version **1.2.0+26.4-pre3**. Does not need Fabric API.
+Client-only Fabric mod for ZanPro's modpack, **Minecraft Java 26.4** (this branch is built against the **26.4** release). Version **1.2.0**. Does not need Fabric API.
 
 The `main` branch has the 26.3 source recovered from the 1.0.0 jar.
 
@@ -12,7 +12,7 @@ Each change is made once and recorded in `config/zanpros_pack_defaults.propertie
 
 ## Changes
 
-- **1.2.0+26.4-pre3**: port to Minecraft 26.4. Re-adds the Behind Walls change from 1.1.0 (whose source was lost), with [scenario tests](test/README.md). Players upgrading from 1.0.0 get only the Behind Walls change; GUI rendering isn't changed again.
+- **1.2.0**: port to Minecraft 26.4. Re-adds the Behind Walls change from 1.1.0 (whose source was lost), with [scenario tests](test/README.md). Players upgrading from 1.0.0 get only the Behind Walls change; GUI rendering isn't changed again.
 - **1.0.0**: autofish key and GUI rendering.
 
 ## About this source
