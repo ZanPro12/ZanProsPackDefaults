@@ -1,0 +1,97 @@
+name: Watch for Minecraft 26.4
+
+# Every 3 hours: once Minecraft 26.4 and Fabric API for it are released, switch the 26.4 branch to
+# them, build, run ci/smoke-test.sh, commit, and open an issue (which emails you).
+# Nothing is published. Run it by hand with mode "dry-run" to test the pipeline without changing anything.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto = only act once 26.4 is out; dry-run = build and test the current versions, change nothing"
+        type: choice
+        options: [auto, dry-run]
+        default: auto
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: release-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "26.4"
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check for 26.4, then build and test
+        id: watch
+        run: bash ci/release-watch.sh "${{ inputs.mode || 'auto' }}"
+
+      - name: Commit the release versions to the 26.4 branch
+        if: steps.watch.outputs.result == 'ready'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Build against the Minecraft 26.4 release
+
+          - Minecraft ${{ steps.watch.outputs.minecraft }}, Fabric Loader ${{ steps.watch.outputs.loader }}, Fabric API ${{ steps.watch.outputs.fabric_api }}
+          - Version ${{ steps.watch.outputs.old_version }} -> ${{ steps.watch.outputs.new_version }}
+          - Built and passed ci/smoke-test.sh (run ${{ github.run_id }})"
+          git push origin HEAD:26.4
+
+      - name: Upload jars
+        if: steps.watch.outputs.result == 'ready' || steps.watch.outputs.result == 'dry-run-ok'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-jars
+          path: build/libs/*.jar
+
+      - name: Open a "ready to test" issue
+        if: steps.watch.outputs.result == 'ready'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --title "26.4 release build ready: ${{ steps.watch.outputs.new_version }}" --body "$(cat <<EOF
+          Minecraft 26.4 is out, and the \`26.4\` branch now builds against it:
+
+          - Minecraft ${{ steps.watch.outputs.minecraft }}, Fabric Loader ${{ steps.watch.outputs.loader }}, Fabric API ${{ steps.watch.outputs.fabric_api }}
+          - Version **${{ steps.watch.outputs.new_version }}** (was ${{ steps.watch.outputs.old_version }})
+
+          Automatic checks passed: build; a real 26.4 server with every mixin forced to apply and all data loaded; client mixins; anvil constants (where used); this project's own tests.
+
+          **Jar:** $RUN_URL (scroll down to Artifacts)
+
+          **Next:** test it in game. Nothing has been published.
+          EOF
+          )"
+
+      - name: Open a "build failed" issue (once)
+        if: failure() && steps.watch.outputs.detected == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="26.4 release build failed"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$title" --body "Minecraft 26.4 is out, but building or testing against it failed, so nothing was committed. The check runs again every 3 hours.
+
+          Log: $RUN_URL"
+          fi
