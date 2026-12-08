@@ -1,0 +1,72 @@
+name: Publish to CurseForge
+
+# Run by hand: Actions tab > "Publish to CurseForge" > Run workflow > pick the branch (26.4).
+# It rebuilds the mod, re-runs the runtime checks, and uploads the jar to CurseForge.
+# "Dry run" is ticked by default: it checks the token and shows what would be uploaded, without uploading.
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: "CurseForge release type"
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      changelog:
+        description: "Changelog shown on CurseForge (Markdown)"
+        type: string
+        default: "Updated for Minecraft 26.4."
+      dry_run:
+        description: "Dry run: check everything but don't upload"
+        type: boolean
+        default: true
+
+env:
+  # Numeric Project ID from this mod's CurseForge page (right sidebar, "About Project").
+  CURSEFORGE_PROJECT_ID: "__PROJECT_ID__"
+  # The project's address: https://www.curseforge.com/minecraft/mc-mods/<slug>
+  CURSEFORGE_SLUG: "zanpros-pack-defaults"
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew clean build --no-daemon
+
+      - name: Runtime checks
+        if: hashFiles('ci/smoke-test.sh') != ''
+        run: bash ci/smoke-test.sh
+
+      - name: Upload to CurseForge
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_PROJECT_ID: ${{ env.CURSEFORGE_PROJECT_ID }}
+          CF_SLUG: ${{ env.CURSEFORGE_SLUG }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          CHANGELOG: ${{ inputs.changelog }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash .github/scripts/curseforge-publish.sh
+
+      - name: Keep the uploaded jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-published-jar
+          path: build/libs/*.jar
