@@ -1,0 +1,8 @@
+// Used by ci/smoke-test.sh: prints the mod's runtime classpath (Minecraft, Fabric Loader, Fabric API, ...).
+allprojects {
+    afterEvaluate { p ->
+        p.tasks.register("printRuntimeCp") {
+            doLast { println("CP=" + p.sourceSets.main.runtimeClasspath.asPath) }
+        }
+    }
+}
